@@ -20,7 +20,7 @@ import { api } from './lib/api';
 
 function TabLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-bg pb-16">
+    <div className="min-h-screen bg-bg pb-16 overflow-x-hidden">
       {children}
       <BottomNav />
     </div>

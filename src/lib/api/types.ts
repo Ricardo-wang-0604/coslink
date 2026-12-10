@@ -140,6 +140,10 @@ export interface Team {
   leader_id: UUID;
   status: 'open' | 'full' | 'closed';
   created_at: ISOTimestamp;
+  /** 列表接口补充：已确认的槽位数（仅 listTeams / listTeamsByEvent 返回） */
+  confirmed_count?: number;
+  /** 列表接口补充：总槽位数（仅 listTeams / listTeamsByEvent 返回） */
+  role_count?: number;
 }
 
 export interface TeamRole {

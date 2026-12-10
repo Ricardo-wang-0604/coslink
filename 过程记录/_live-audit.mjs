@@ -47,6 +47,17 @@ const js = async (expr) => (await send('Runtime.evaluate', { expression: expr, r
 await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable');
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 900, deviceScaleFactor: 2, mobile: true });
 
+// 全新浏览器没有登录态，先用「演示账号」进入
+await send('Page.navigate', { url: BASE + '/welcome' });
+await sleep(4000);
+const loginClick = await js(`(() => {
+  const b = [...document.querySelectorAll('button,a')].find(x => /演示/.test(x.textContent));
+  if (b) { b.click(); return b.textContent.trim(); } return null;
+})()`);
+console.log('登录动作:', loginClick ?? '未找到演示入口');
+await sleep(3500);
+console.log('登录后 URL:', await js('location.pathname'));
+
 let bad = 0;
 for (const [path, name] of ROUTES) {
   errs = []; fails = [];

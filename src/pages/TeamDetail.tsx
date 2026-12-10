@@ -9,7 +9,8 @@ import type {
   UUID,
 } from '../lib/api';
 import { api } from '../lib/api';
-import SlotRow from '../components/SlotRow';
+import RoleTile from '../components/RoleTile';
+import Poster from '../components/Poster';
 import Empty from '../components/ui/Empty';
 import Sheet from '../components/ui/Sheet';
 import Input from '../components/ui/Input';
@@ -137,7 +138,6 @@ export default function TeamDetail() {
 
   const confirmed = team?.roles.filter((r) => r.state === 'confirmed').length ?? 0;
   const total = team?.roles.length ?? 0;
-  const progressPct = total > 0 ? (confirmed / total) * 100 : 0;
   const doneTasks = tasks.filter((t) => t.done).length;
   const totalTasks = tasks.length;
   const fmtDate = (d?: string) => d?.slice(0, 10) ?? '—';
@@ -402,139 +402,153 @@ export default function TeamDetail() {
         </Tag>
       </div>
 
-      {/* Hero 卡片 */}
-      <section className="mx-4 mt-3 bg-card rounded-card border border-border shadow-card p-[18px]">
-        <h1 className="text-[19px] font-semibold tracking-tight">{team.name}</h1>
+      {/* Hero · 3:1 生成海报封面 */}
+      <section className="mt-3">
+        <div className="relative rounded-card overflow-hidden">
+          <Poster seed={team.ip + team.name} ratio="3:1" className="block w-full" />
+          {/* 压字 */}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
+          <div className="absolute inset-x-4 bottom-3 text-white">
+            <span className="kicker text-white/90">{team.ip}</span>
+            <h1 className="mt-1 font-semibold tracking-tight" style={{ fontSize: 'clamp(18px, 5vw, 26px)', lineHeight: 1.15 }}>
+              {team.name}
+            </h1>
+          </div>
+        </div>
 
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          <span className="inline-flex items-center h-6 px-2.5 rounded-md text-xs bg-accent/10 text-accent font-medium">
-            {team.ip}
-          </span>
+        {/* 信息带：日期 · 城市 · 费用 · 阵容 M/N */}
+        <div className="mt-3 px-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-text-secondary">
           {event && (
-            <span className="inline-flex items-center h-6 px-2.5 rounded-md text-xs bg-bg text-text-secondary border border-border">
-              {event.name.replace(' · 演示数据', '')}
-            </span>
-          )}
-          {event && (
-            <span className="inline-flex items-center h-6 px-2.5 rounded-md text-xs bg-bg text-text-secondary border border-border">
+            <span className="inline-flex items-center gap-1 tabular-nums">
+              <span className="kicker text-text-muted">DATE</span>
               {fmtDate(event.start_date)}
             </span>
           )}
-          <span className="inline-flex items-center h-6 px-2.5 rounded-md text-xs bg-bg text-text-secondary border border-border">
-            {team.fee_mode === 'aa' ? 'AA 制' : '费用协商'}
+          {team.city && (
+            <span className="inline-flex items-center gap-1">
+              <span className="kicker text-text-muted">CITY</span>
+              {team.city}
+            </span>
+          )}
+          <span className="inline-flex items-center gap-1">
+            <span className="kicker text-text-muted">FEE</span>
+            {team.fee_mode === 'aa' ? 'AA' : '协商'}
           </span>
-          <span className="inline-flex items-center h-6 px-2.5 rounded-md text-xs bg-bg text-text-secondary border border-border">
-            {team.cooperation === 'shoot' ? '团片' : '逛展'}
+          <span className="inline-flex items-center gap-1 ml-auto">
+            <span className="kicker text-text-muted">ROSTER</span>
+            <span className="tabular-nums text-text-primary">
+              {confirmed}/{total}
+            </span>
+            <span
+              className="inline-block w-2 h-2 rounded-full"
+              style={{ background: total > 0 ? '#2F9E6E' : '#E3DFD8' }}
+            />
           </span>
         </div>
 
         {team.intro && (
-          <p className="mt-3 text-[13.5px] leading-[1.7] text-text-secondary">
+          <p className="mt-2 text-[13px] leading-[1.7] text-text-secondary">
             {team.intro}
           </p>
         )}
-
-        {/* 阵容进度条 */}
-        <div className="mt-3.5 flex items-center gap-2.5">
-          <div className="flex-1 h-1.5 bg-bg rounded-full overflow-hidden">
-            <div
-              className="h-full bg-gradient-to-r from-accent to-[#8b8bf0] rounded-full transition-[width] duration-350"
-              style={{ width: `${progressPct}%` }}
-            />
-          </div>
-          <span className="text-xs text-text-muted tabular-nums shrink-0">
-            {confirmed} / {total}
-          </span>
-        </div>
       </section>
 
-      {/* 阵容区 */}
-      <div className="mt-5 px-4 flex items-baseline gap-2">
-        <h2 className="text-[14px] font-semibold">阵容</h2>
-        <span className="text-xs text-text-muted tracking-wider">ROSTER</span>
-        {isLeader && (
-          <button
-            onClick={() => setRoleDraft(true)}
-            className="ml-auto text-xs text-accent shrink-0"
-          >
-            + 加槽位
-          </button>
-        )}
-      </div>
-      {team.roles.length === 0 ? (
-        <div className="mx-4 bg-card rounded-card border border-border shadow-card">
+      {/* 阵容墙（三列 RoleTile · 手机 1:1 · md+ 3:4 · 不要白卡包） */}
+      <section className="mt-6 border-b border-border pb-4 px-4">
+        <div className="flex items-end gap-2 mb-3">
+          <span className="kicker text-text-muted">01</span>
+          <h2 className="text-[16.5px] font-semibold text-text-primary leading-none pb-0.5">阵容</h2>
+          <span className="kicker text-text-muted ml-1">ROSTER</span>
+          <div className="flex-1" />
+          {isLeader && (
+            <button
+              onClick={() => setRoleDraft(true)}
+              className="kicker text-accent shrink-0 hover:underline"
+            >
+              + 加槽位
+            </button>
+          )}
+        </div>
+        {team.roles.length === 0 ? (
           <Empty
             title="这个团还没建槽位"
             description="团长可以点右上角「+ 加槽位」逐个补上角色"
           />
-        </div>
-      ) : (
-        <div className="mx-4 bg-card rounded-card border border-border shadow-card overflow-hidden">
-          {team.roles
-            .sort((a, b) => a.sort - b.sort)
-            .map((role) => (
-              <SlotRow
-                key={role.id}
-                role={role}
-                assignee={
-                  role.assignee_id
-                    ? assigneeMap.get(role.assignee_id) ?? null
-                    : null
-                }
-                isLeader={isLeader}
-                minePending={minePendingByRole.has(role.id)}
-                applicantCount={applicantCountByRole.get(role.id) ?? 0}
-                onApply={(rid) => {
-                  setApplyExp(EXP_OPTIONS[0]);
-                  setApplyCost(COST_OPTIONS[0]);
-                  setApplyNote('');
-                  setApplyingRoleId(rid);
-                }}
-                onReview={openReview}
-                onOpenSlot={handleOpenSlot}
-                onRemoveSlot={(rid) => setRemoveConfirmRoleId(rid)}
-              />
-            ))}
-        </div>
-      )}
-
-      {/* 筹备区 */}
-      <div className="mt-5 px-4 flex items-baseline gap-2">
-        <h2 className="text-[14px] font-semibold">筹备</h2>
-        <span className="text-xs text-text-muted tracking-wider">
-          {doneTasks} / {totalTasks} 完成
-        </span>
-      </div>
-      <div className="mx-4 bg-card rounded-card border border-border shadow-card overflow-hidden">
-        {tasks.map((t) => (
-          <div
-            key={t.id}
-            className={`flex items-center gap-[11px] px-4 py-3 border-b border-border last:border-b-0 text-[14px] ${
-              t.done ? 'opacity-60' : ''
-            }`}
-          >
-            <button
-              onClick={() => handleToggleTask(t.id, t.done)}
-              disabled={!isLeader}
-              className={`w-[18px] h-[18px] rounded-[5px] border-[1.5px] shrink-0 grid place-items-center transition-all ${
-                t.done
-                  ? 'bg-success border-success text-white'
-                  : 'border-border bg-white'
-              } ${!isLeader ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`}
-              aria-label={t.done ? '取消勾选' : '标记完成'}
-            >
-              {t.done && <span className="text-[11px] leading-none">✓</span>}
-            </button>
-            <span
-              className={`flex-1 ${
-                t.done ? 'line-through text-text-muted' : 'text-text-primary'
-              }`}
-            >
-              {t.title}
-            </span>
+        ) : (
+          <div className="grid grid-cols-3 gap-2.5 md:gap-3 lg:grid-cols-4 lg:gap-4">
+            {team.roles
+              .sort((a, b) => a.sort - b.sort)
+              .map((role) => (
+                <RoleTile
+                  key={role.id}
+                  role={role}
+                  assignee={
+                    role.assignee_id
+                      ? assigneeMap.get(role.assignee_id) ?? null
+                      : null
+                  }
+                  isLeader={isLeader}
+                  minePending={minePendingByRole.has(role.id)}
+                  applicantCount={applicantCountByRole.get(role.id) ?? 0}
+                  onApply={(rid) => {
+                    setApplyExp(EXP_OPTIONS[0]);
+                    setApplyCost(COST_OPTIONS[0]);
+                    setApplyNote('');
+                    setApplyingRoleId(rid);
+                  }}
+                  onReview={openReview}
+                  onOpenSlot={handleOpenSlot}
+                  onRemoveSlot={(rid) => setRemoveConfirmRoleId(rid)}
+                />
+              ))}
           </div>
-        ))}
-      </div>
+        )}
+      </section>
+
+      {/* 筹备清单（发丝线分隔 · 不要白卡包） */}
+      <section className="mt-6 pb-4">
+        <div className="flex items-end gap-2 mb-3">
+          <span className="kicker text-text-muted">02</span>
+          <h2 className="text-[16.5px] font-semibold text-text-primary leading-none pb-0.5">筹备</h2>
+          <span className="kicker text-text-muted ml-1 tabular-nums">
+            {doneTasks}/{totalTasks}
+          </span>
+        </div>
+        {tasks.length === 0 ? (
+          <p className="text-[13px] text-text-muted">还没有待办项，团长可以先建几个</p>
+        ) : (
+          <div>
+            {tasks.map((t) => (
+              <div
+                key={t.id}
+                className={`flex items-center gap-3 py-3 border-b border-border last:border-b-0 text-[14px] ${
+                  t.done ? 'opacity-60' : ''
+                }`}
+              >
+                <button
+                  onClick={() => handleToggleTask(t.id, t.done)}
+                  disabled={!isLeader}
+                  className={`w-[18px] h-[18px] rounded-[5px] border-[1.5px] shrink-0 grid place-items-center transition-all ${
+                    t.done
+                      ? 'bg-success border-success text-white'
+                      : 'border-border bg-white'
+                  } ${!isLeader ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`}
+                  aria-label={t.done ? '取消勾选' : '标记完成'}
+                >
+                  {t.done && <span className="text-[11px] leading-none">✓</span>}
+                </button>
+                <span
+                  className={`flex-1 ${
+                    t.done ? 'line-through text-text-muted' : 'text-text-primary'
+                  }`}
+                >
+                  {t.title}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       {/* 底部固定操作栏 */}
       <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] px-3 pt-3 pb-3 bg-card/94 backdrop-blur border-t border-border flex gap-2.5 z-30">

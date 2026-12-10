@@ -914,12 +914,46 @@ export const api: Api = {
 
   async listTeams(): Promise<ApiResult<Team[]>> {
     const s = readStore();
-    return result([...s.teams]);
+    const counts = new Map<string, { c: number; r: number }>();
+    for (const r of s.roles) {
+      const cur = counts.get(r.team_id) ?? { c: 0, r: 0 };
+      cur.r += 1;
+      if (r.state === 'confirmed') cur.c += 1;
+      counts.set(r.team_id, cur);
+    }
+    return result(
+      s.teams.map((t) => {
+        const c = counts.get(t.id);
+        return {
+          ...t,
+          confirmed_count: c?.c ?? 0,
+          role_count: c?.r ?? 0,
+        };
+      }),
+    );
   },
 
   async listTeamsByEvent(eventId: UUID): Promise<ApiResult<Team[]>> {
     const s = readStore();
-    return result(s.teams.filter((t) => t.event_id === eventId));
+    const filtered = s.teams.filter((t) => t.event_id === eventId);
+    const counts = new Map<string, { c: number; r: number }>();
+    for (const r of s.roles) {
+      if (!filtered.some((t) => t.id === r.team_id)) continue;
+      const cur = counts.get(r.team_id) ?? { c: 0, r: 0 };
+      cur.r += 1;
+      if (r.state === 'confirmed') cur.c += 1;
+      counts.set(r.team_id, cur);
+    }
+    return result(
+      filtered.map((t) => {
+        const c = counts.get(t.id);
+        return {
+          ...t,
+          confirmed_count: c?.c ?? 0,
+          role_count: c?.r ?? 0,
+        };
+      }),
+    );
   },
 
   async getTeam(id: UUID): Promise<ApiResult<TeamWithRoles>> {
