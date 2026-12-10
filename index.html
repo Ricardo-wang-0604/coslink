@@ -1,10 +1,25 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>coslink-temp</title>
+    <link rel="icon" type="image/svg+xml" href="/coslink/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f6f7f9" />
+    <meta name="description" content="CosLink —— 把一张团片招募帖，变成一张能填满的阵容表。" />
+    <title>CosLink · 找到同好，一起出发</title>
+    <script>
+      // GitHub Pages 没有 SPA 回退，深层链接会走到 404.html。
+      // 404.html 把原路径存进 sessionStorage 再跳回根，这里把它还原。
+      (function () {
+        try {
+          var r = sessionStorage.getItem('coslink:redirect');
+          if (r && r !== '/' ) {
+            sessionStorage.removeItem('coslink:redirect');
+            history.replaceState(null, '', '/coslink' + r);
+          }
+        } catch (e) { /* 忽略 */ }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
