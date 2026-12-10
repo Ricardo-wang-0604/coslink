@@ -1,0 +1,74 @@
+[
+  {
+    "name": "01-发现页-列表",
+    "path": "/",
+    "height": 1454,
+    "errors": 0
+  },
+  {
+    "name": "02-发现页-地图",
+    "path": "/",
+    "height": 1060,
+    "errors": 0
+  },
+  {
+    "name": "03-漫展详情",
+    "path": "/e/e-demo-01",
+    "height": 1000,
+    "errors": 0
+  },
+  {
+    "name": "04-联动餐厅",
+    "path": "/e/e-demo-04",
+    "height": 1000,
+    "errors": 0
+  },
+  {
+    "name": "05-团队阵容表",
+    "path": "/t/t-demo-1",
+    "height": 1147,
+    "errors": 0
+  },
+  {
+    "name": "06-消息列表",
+    "path": "/m",
+    "height": 1000,
+    "errors": 0
+  },
+  {
+    "name": "07-约拍广场",
+    "path": "/b",
+    "height": 1000,
+    "errors": 0
+  },
+  {
+    "name": "08-我的与隐私",
+    "path": "/me",
+    "height": 1000,
+    "errors": 0
+  },
+  {
+    "name": "09-服务方主页",
+    "path": "/p/u-demo-02",
+    "height": 1000,
+    "errors": 0
+  },
+  {
+    "name": "10-创建团队",
+    "path": "/t/new",
+    "height": 1265,
+    "errors": 0
+  },
+  {
+    "name": "11-提交活动",
+    "path": "/e/new",
+    "height": 1000,
+    "errors": 0
+  },
+  {
+    "name": "12-用户协议",
+    "path": "/terms",
+    "height": 2600,
+    "errors": 0
+  }
+]

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>CosLink · 全页面预览</title>
+<style>
+  :root{
+    --bg:#eef0f4; --card:#fff; --ink:#16181d; --ink2:#5d6470; --ink3:#9aa1ad;
+    --line:#dfe3e9; --accent:#5b5bd6;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font:15px/1.6 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    padding:40px 32px 80px;
+  }
+  header{max-width:1320px;margin:0 auto 36px}
+  h1{font-size:28px;font-weight:650;letter-spacing:.2px}
+  h1 span{color:var(--accent)}
+  .sub{margin-top:8px;color:var(--ink2);font-size:14px}
+  .meta{margin-top:16px;display:flex;gap:10px;flex-wrap:wrap}
+  .pill{font-size:12.5px;color:var(--ink2);background:#fff;border:1px solid var(--line);
+        padding:5px 12px;border-radius:999px}
+  .pill b{color:var(--accent)}
+
+  .grid{
+    max-width:1320px;margin:0 auto;
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+    gap:32px 26px;
+  }
+  .item{display:flex;flex-direction:column;gap:12px}
+  .frame{
+    background:var(--card);border:1px solid var(--line);border-radius:22px;
+    padding:8px;box-shadow:0 6px 20px rgba(22,24,29,.07);
+    overflow:hidden;
+  }
+  .frame img{width:100%;display:block;border-radius:15px}
+  .cap{display:flex;align-items:baseline;gap:9px;padding-left:4px}
+  .no{font-size:11.5px;color:var(--ink3);font-variant-numeric:tabular-nums;letter-spacing:.5px}
+  .name{font-size:14.5px;font-weight:600}
+  .path{font-size:11.5px;color:var(--ink3);font-family:ui-monospace,Consolas,monospace}
+
+  footer{max-width:1320px;margin:56px auto 0;padding-top:24px;
+         border-top:1px solid var(--line);color:var(--ink3);font-size:12.5px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>CosLink <span>全页面预览</span></h1>
+  <p class="sub">390px 移动端实机渲染 · 共 12 个页面 · 全部零控制台报错</p>
+  <div class="meta">
+    <span class="pill">构建 <b>退出码 0</b></span>
+    <span class="pill">echarts 分包 <b>165 KB gzip</b></span>
+    <span class="pill">主包 <b>86 KB gzip</b></span>
+    <span class="pill">横向溢出 <b>0px</b></span>
+    <span class="pill">捕获 <b>2026-12-10</b></span>
+  </div>
+</header>
+
+<div class="grid" id="grid"></div>
+
+<footer>
+  数据全部为演示数据，活动信息标注「演示数据」角标。
+  页面由 Chrome headless + CDP 在 390×1000、DPR=2 下逐页渲染并截图。
+</footer>
+
+<script>
+const PAGES = [
+  ['01-发现页-列表', '/'],
+  ['02-发现页-地图', '/'],
+  ['03-漫展详情', '/e/e-demo-01'],
+  ['04-联动餐厅', '/e/e-demo-04'],
+  ['05-团队阵容表', '/t/t-demo-1'],
+  ['06-消息列表', '/m'],
+  ['07-约拍广场', '/b'],
+  ['08-我的与隐私', '/me'],
+  ['09-服务方主页', '/p/u-demo-02'],
+  ['10-创建团队', '/t/new'],
+  ['11-提交活动', '/e/new'],
+  ['12-用户协议', '/terms'],
+];
+document.getElementById('grid').innerHTML = PAGES.map(([name, path]) => `
+  <div class="item">
+    <div class="frame"><img src="./预览/${name}.png" alt="${name}" loading="lazy"></div>
+    <div class="cap">
+      <span class="no">${name.slice(0,2)}</span>
+      <span class="name">${name.slice(3)}</span>
+      <span class="path">${path}</span>
+    </div>
+  </div>
+`).join('');
+</script>
+</body>
+</html>

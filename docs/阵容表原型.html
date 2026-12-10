@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CosLink · 阵容表原型</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#fff; --ink:#16181d; --ink2:#5d6470; --ink3:#9aa1ad;
+    --line:#e6e8ec; --accent:#5b5bd6; --accent-soft:#eeedfb;
+    --ok:#1a9b6b; --ok-soft:#e8f6ef;
+    --warn:#c8811a; --warn-soft:#fdf3e3;
+    --mute:#8b93a1; --mute-soft:#f0f1f4;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{
+    background:var(--bg); color:var(--ink);
+    font:15px/1.6 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    display:flex; justify-content:center;
+  }
+  .phone{width:100%;max-width:430px;min-width:0;min-height:100vh;background:var(--bg);padding-bottom:80px;overflow-x:hidden}
+
+  /* 顶栏 */
+  .nav{position:sticky;top:0;z-index:10;background:rgba(246,247,249,.92);
+       backdrop-filter:blur(12px);border-bottom:1px solid var(--line);
+       padding:12px 16px;display:flex;align-items:center;gap:10px}
+  .back{font-size:20px;color:var(--ink2);cursor:pointer;width:24px}
+  .nav h1{font-size:16px;font-weight:600;flex:1}
+  .badge{font-size:12px;color:var(--ink2);border:1px solid var(--line);
+         background:#fff;padding:3px 9px;border-radius:999px}
+
+  /* 团队头 */
+  .hero{margin:14px 16px;background:var(--card);border:1px solid var(--line);
+        border-radius:var(--radius);padding:18px}
+  .hero .title{font-size:19px;font-weight:650;letter-spacing:.2px}
+  .hero .meta{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}
+  .tag{font-size:12px;color:var(--ink2);background:var(--mute-soft);
+       padding:3px 9px;border-radius:6px}
+  .tag.ip{background:var(--accent-soft);color:var(--accent);font-weight:500}
+  .intro{margin-top:12px;font-size:13.5px;color:var(--ink2);line-height:1.7}
+
+  /* 进度 */
+  .progress{margin-top:14px;display:flex;align-items:center;gap:10px}
+  .track{flex:1;height:6px;background:var(--mute-soft);border-radius:3px;overflow:hidden}
+  .fill{height:100%;width:50%;background:linear-gradient(90deg,var(--accent),#8b8bf0);
+        border-radius:3px;transition:width .35s}
+  .progress span{font-size:12px;color:var(--ink3);font-variant-numeric:tabular-nums}
+
+  /* 分区标题 */
+  .sec{margin:22px 16px 10px;display:flex;align-items:baseline;gap:8px}
+  .sec h2{font-size:14px;font-weight:600}
+  .sec em{font-size:12px;color:var(--ink3);font-style:normal;letter-spacing:.3px}
+  .sec .right{margin-left:auto;font-size:12px;color:var(--accent);cursor:pointer}
+
+  /* 阵容表 */
+  .roster{margin:0 16px;background:var(--card);border:1px solid var(--line);
+          border-radius:var(--radius);overflow:hidden}
+  .slot{display:flex;align-items:center;gap:10px;padding:13px 16px;
+        border-bottom:1px solid var(--line);transition:background .15s;overflow:hidden}
+  .slot:last-child{border-bottom:none}
+  .slot:active{background:#fafbfc}
+
+  .dot{width:9px;height:9px;border-radius:50%;flex:none}
+  .dot.on{background:var(--ok)}
+  .dot.rec{background:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .dot.rev{background:var(--warn)}
+  .dot.off{background:#d5d9e0}
+
+  .slot .name{font-size:14.5px;font-weight:500;flex:0 0 auto;white-space:nowrap}
+  .slot .who{font-size:13px;color:var(--ink2);flex:1 1 auto;min-width:0;
+             overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .slot .who.empty{color:var(--ink3)}
+  .state{font-size:11.5px;padding:3px 8px;border-radius:6px;flex:none;white-space:nowrap}
+  .state.confirmed{background:var(--ok-soft);color:var(--ok)}
+  .state.recruiting{background:var(--accent-soft);color:var(--accent)}
+  .state.reviewing{background:var(--warn-soft);color:var(--warn)}
+  .state.closed{background:var(--mute-soft);color:var(--mute)}
+  .slot .act{font-size:12px;color:var(--accent);flex:none;cursor:pointer;padding:2px 0;white-space:nowrap}
+
+  /* 筹备任务 */
+  .tasks{margin:0 16px;background:var(--card);border:1px solid var(--line);
+         border-radius:var(--radius);overflow:hidden}
+  .task{display:flex;align-items:center;gap:11px;padding:12px 16px;
+        border-bottom:1px solid var(--line);font-size:14px}
+  .task:last-child{border-bottom:none}
+  .box{width:18px;height:18px;border-radius:5px;border:1.5px solid #d5d9e0;
+       flex:none;display:grid;place-items:center;font-size:11px;color:#fff;
+       cursor:pointer;transition:all .15s}
+  .box.done{background:var(--ok);border-color:var(--ok)}
+  .task .t{flex:1;color:var(--ink)}
+  .task.done .t{color:var(--ink3);text-decoration:line-through}
+
+  /* 底部操作 */
+  .bar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+       width:100%;max-width:430px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+       background:rgba(255,255,255,.94);backdrop-filter:blur(12px);
+       border-top:1px solid var(--line);display:flex;gap:10px}
+  .btn{flex:1;padding:13px;border-radius:11px;font-size:15px;font-weight:600;
+       border:none;cursor:pointer;transition:all .15s;font-family:inherit}
+  .btn.primary{background:var(--accent);color:#fff}
+  .btn.primary:active{background:#4a4ac4}
+  .btn.ghost{background:var(--mute-soft);color:var(--ink2);flex:0 0 96px}
+  .btn:disabled{opacity:.45}
+
+  /* 弹层 */
+  .mask{position:fixed;inset:0;background:rgba(16,18,22,.42);z-index:50;
+        display:none;align-items:flex-end;justify-content:center}
+  .mask.on{display:flex}
+  .sheet{width:100%;max-width:430px;background:#fff;border-radius:18px 18px 0 0;
+         padding:20px 18px calc(20px + env(safe-area-inset-bottom));
+         animation:up .22s ease}
+  @keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+  .sheet h3{font-size:16px;margin-bottom:4px}
+  .sheet p.sub{font-size:13px;color:var(--ink3);margin-bottom:16px}
+  .fld{margin-bottom:12px}
+  .fld label{display:block;font-size:12.5px;color:var(--ink2);margin-bottom:6px}
+  .fld input,.fld textarea,.fld select{
+    width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;
+    font:inherit;font-size:14px;background:#fbfbfc;outline:none}
+  .fld input:focus,.fld textarea:focus,.fld select:focus{border-color:var(--accent);background:#fff}
+  .fld textarea{resize:none;height:72px}
+  .hintline{font-size:12px;color:var(--ink3);margin:-6px 0 14px}
+
+  /* 已申请态 */
+  .applied{background:var(--warn-soft);color:var(--warn);font-size:12px;
+           padding:3px 8px;border-radius:6px}
+
+  /* toast */
+  .toast{position:fixed;bottom:96px;left:50%;transform:translateX(-50%) translateY(10px);
+         background:#16181d;color:#fff;font-size:13.5px;padding:10px 18px;border-radius:999px;
+         opacity:0;pointer-events:none;transition:all .25s;z-index:99;white-space:nowrap}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  .sheet .btnrow{display:flex;gap:10px;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="phone">
+
+  <div class="nav">
+    <div class="back">‹</div>
+    <h1>团队详情</h1>
+    <div class="badge" id="modeBtn" style="cursor:pointer">切换团长视角</div>
+  </div>
+
+  <div class="hero">
+    <div class="title">罗德岛行动小组</div>
+    <div class="meta">
+      <span class="tag ip">明日方舟</span>
+      <span class="tag">成都 CD28</span>
+      <span class="tag">2026-03-15</span>
+      <span class="tag">AA 制</span>
+      <span class="tag">团片</span>
+    </div>
+    <div class="intro">想出鹰角的六人组，走夜战风。服装自备，妆造可以一起找。拍完想留一套正片，别赶场。</div>
+    <div class="progress">
+      <div class="track"><div class="fill" id="fill"></div></div>
+      <span id="ratio">3 / 6</span>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>阵容</h2><em>ROSTER</em>
+    <span class="right" id="leaderOnly" style="display:none">+ 加槽位</span>
+  </div>
+  <div class="roster" id="roster"></div>
+
+  <div class="sec"><h2>筹备</h2><em>4 / 7 完成</em></div>
+  <div class="tasks" id="tasks"></div>
+
+  <div class="bar">
+    <button class="btn ghost" id="shareBtn">分享</button>
+    <button class="btn primary" id="mainBtn">申请加入</button>
+  </div>
+</div>
+
+<div class="mask" id="mask">
+  <div class="sheet" id="sheet"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- 数据 ---------- */
+const SLOTS = [
+  {id:'r1', name:'能天使',   who:'小七',  state:'confirmed'},
+  {id:'r2', name:'德克萨斯', who:'阿棠',  state:'confirmed'},
+  {id:'r3', name:'拉普兰德', who:'',      state:'recruiting', apps:2},
+  {id:'r4', name:'阿米娅',   who:'',      state:'recruiting', apps:0},
+  {id:'r5', name:'凯尔希',   who:'',      state:'closed'},
+  {id:'r6', name:'摄影师',   who:'老K',   state:'confirmed'}
+];
+
+const TASKS = [
+  {t:'确认漫展档期与集合时间', done:true},
+  {t:'锁定 6 人阵容', done:true},
+  {t:'确认摄影师', done:true},
+  {t:'定妆造 / 约妆娘', done:true},
+  {t:'选拍摄地点与备用点', done:false},
+  {t:'确认费用分摊方式', done:false},
+  {t:'整理服装道具清单', done:false}
+];
+
+let isLeader = false;
+let applied = {};   // slotId -> true
+
+const STATE_TXT = {
+  confirmed:'已确认', recruiting:'招募中', reviewing:'审核中', closed:'未开放'
+};
+
+/* ---------- 渲染 ---------- */
+function render(){
+  const box = document.getElementById('roster');
+  box.innerHTML = SLOTS.map(s => {
+    const cls = {confirmed:'on', recruiting:'rec', reviewing:'rev', closed:'off'}[s.state];
+    const who = s.state === 'confirmed' || s.state === 'reviewing'
+      ? `<span class="who">${s.who || '（待分配）'}</span>`
+      : `<span class="who empty">空缺</span>`;
+
+    let st = `<span class="state ${s.state}">${STATE_TXT[s.state]}</span>`;
+    if (s.state === 'recruiting' && s.apps > 0)
+      st = `<span class="state reviewing">${s.apps} 人申请</span>`;
+
+    let act = '';
+    if (s.state === 'recruiting' && !isLeader) {
+      act = applied[s.id]
+        ? `<span class="applied">已申请</span>`
+        : `<span class="act" data-apply="${s.id}">申请</span>`;
+    }
+    if (s.state === 'recruiting' && isLeader && s.apps > 0 && s.id === 'r3') {
+      act = `<span class="act" data-review="${s.id}">审核</span>`;
+    }
+    if (s.state === 'closed' && isLeader) {
+      act = `<span class="act" data-open="${s.id}">开放招募</span>`;
+    }
+
+    return `<div class="slot">
+      <span class="dot ${cls}"></span>
+      <span class="name">${s.name}</span>
+      ${who}
+      ${st}
+      ${act}
+    </div>`;
+  }).join('');
+
+  const done = TASKS.filter(t => t.done).length;
+  document.getElementById('fill').style.width = (done / TASKS.length * 100) + '%';
+  document.querySelector('.sec em').textContent = `${done} / ${TASKS.length} 完成`;
+
+  document.getElementById('tasks').innerHTML = TASKS.map((t, i) =>
+    `<div class="task ${t.done ? 'done' : ''}">
+       <span class="box ${t.done ? 'done' : ''}" data-task="${i}">${t.done ? '✓' : ''}</span>
+       <span class="t">${t.t}</span>
+     </div>`).join('');
+
+  document.getElementById('leaderOnly').style.display = isLeader ? '' : 'none';
+  const mb = document.getElementById('mainBtn');
+  if (isLeader) {
+    mb.textContent = '编辑团队'; mb.classList.add('ghost'); mb.disabled = false;
+  } else {
+    const mine = applied['r3'];
+    mb.textContent = mine ? '已提交申请' : '申请加入';
+    mb.disabled = !!mine;
+  }
+  const confirmed = SLOTS.filter(s => s.state === 'confirmed').length;
+  document.getElementById('ratio').textContent = `${confirmed} / ${SLOTS.length}`;
+}
+
+/* ---------- 交互 ---------- */
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('on');
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 1800);
+}
+
+function openSheet(html){
+  document.getElementById('sheet').innerHTML = html;
+  document.getElementById('mask').classList.add('on');
+}
+function closeSheet(){ document.getElementById('mask').classList.remove('on'); }
+
+document.getElementById('roster').addEventListener('click', e => {
+  const a = e.target.closest('[data-apply]');
+  const r = e.target.closest('[data-review]');
+  const o = e.target.closest('[data-open]');
+
+  if (a) {
+    const id = a.dataset.apply;
+    const slot = SLOTS.find(s => s.id === id);
+    openSheet(`
+      <h3>申请「${slot.name}」</h3>
+      <p class="sub">申请会挂到这个槽位上，团长审核后你再进工作区。</p>
+      <div class="fld"><label>有没有出过这个角色</label>
+        <select><option>出过，有正片</option><option>出过，没正片</option><option>没出过，很想试</option></select></div>
+      <div class="fld"><label>服装道具准备情况</label>
+        <select><option>全套已有</option><option>部分已有，还在做</option><option>需要从头准备</option></select></div>
+      <div class="fld"><label>想说的话（选填）</label>
+        <textarea placeholder="档期、想拍的感觉、能不能到场彩排……"></textarea></div>
+      <div class="btnrow">
+        <button class="btn ghost" onclick="closeSheet()">取消</button>
+        <button class="btn primary" onclick="doApply('${id}')">提交申请</button>
+      </div>`);
+  }
+
+  if (r) {
+    const slot = SLOTS.find(s => s.id === r.dataset.review);
+    openSheet(`
+      <h3>「${slot.name}」的申请 · 2 人</h3>
+      <p class="sub">团长视角。审核通过后，这个槽位立刻变成「已确认」。</p>
+      <div class="fld"><label>申请人</label>
+        <input value="阿棠 · 出过 3 次同 IP · 全套服装已有" readonly></div>
+      <div class="hintline">申请留言：档期可以，想走夜战那版</div>
+      <div class="btnrow">
+        <button class="btn ghost" onclick="reject('${slot.id}')">拒绝</button>
+        <button class="btn primary" onclick="approve('${slot.id}')">通过</button>
+      </div>`);
+  }
+
+  if (o) {
+    const slot = SLOTS.find(s => s.id === o.dataset.open);
+    slot.state = 'recruiting'; slot.apps = 0;
+    closeSheet(); render(); toast('已开放招募');
+  }
+});
+
+document.getElementById('tasks').addEventListener('click', e => {
+  const b = e.target.closest('[data-task]');
+  if (!b || !isLeader) { if (b && !isLeader) toast('只有团长能勾选筹备任务'); return; }
+  const i = +b.dataset.task;
+  TASKS[i].done = !TASKS[i].done;
+  render();
+});
+
+document.getElementById('modeBtn').onclick = () => {
+  isLeader = !isLeader;
+  document.getElementById('modeBtn').textContent = isLeader ? '团长视角' : '切换团长视角';
+  render();
+  toast(isLeader ? '现在是团长视角' : '回到 Coser 视角');
+};
+
+document.getElementById('mainBtn').onclick = () => {
+  if (isLeader) openSheet(`
+    <h3>编辑团队</h3>
+    <p class="sub">原型里只演示状态流转，真实版本这里是表单。</p>
+    <div class="fld"><label>团队名称</label><input value="罗德岛行动小组"></div>
+    <div class="fld"><label>阵容人数</label><input value="6"></div>
+    <div class="btnrow"><button class="btn primary" onclick="closeSheet()">保存</button></div>`);
+  else openSheet(`
+    <h3>申请加入</h3>
+    <p class="sub">先选一个还空着的槽位。</p>
+    <div class="fld"><label>想报名的角色</label>
+      <select>${SLOTS.filter(s=>s.state==='recruiting').map(s=>`<option>${s.name}</option>`).join('')}</select></div>
+    <div class="btnrow">
+      <button class="btn ghost" onclick="closeSheet()">取消</button>
+      <button class="btn primary" onclick="applyFirst()">下一步</button>
+    </div>`);
+};
+
+function applyFirst(){
+  const s = SLOTS.find(x => x.state === 'recruiting');
+  if (!s) return;
+  closeSheet(); setTimeout(() => {
+    document.querySelector('[data-apply="'+s.id+'"]')?.click();
+  }, 60);
+}
+
+function doApply(id){
+  applied[id] = true;
+  const s = SLOTS.find(x => x.id === id);
+  s.apps = (s.apps || 0) + 1;
+  closeSheet(); render(); toast('申请已提交，等团长审核');
+}
+
+function approve(id){
+  const s = SLOTS.find(x => x.id === id);
+  s.state = 'confirmed'; s.who = '阿棠'; s.apps = 0;
+  closeSheet(); render(); toast('已通过，阿棠进入工作区');
+}
+
+function reject(id){
+  const s = SLOTS.find(x => x.id === id);
+  s.apps = 0; s.state = 'recruiting';
+  closeSheet(); render(); toast('已拒绝');
+}
+
+document.getElementById('mask').onclick = e => {
+  if (e.target.id === 'mask') closeSheet();
+};
+
+document.getElementById('shareBtn').onclick = () => toast('原型：分享链接会带上团队卡片');
+
+render();
+</script>
+</body>
+</html>

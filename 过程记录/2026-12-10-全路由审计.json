@@ -1,0 +1,125 @@
+[
+  {
+    "path": "/",
+    "name": "发现页",
+    "textLen": 880,
+    "overflow": 0,
+    "title": "欢迎使用 CosLink",
+    "errs": 0,
+    "warns": 0,
+    "samples": []
+  },
+  {
+    "path": "/e/e-demo-01",
+    "name": "漫展详情",
+    "textLen": 543,
+    "overflow": 0,
+    "title": "欢迎使用 CosLink",
+    "errs": 0,
+    "warns": 0,
+    "samples": []
+  },
+  {
+    "path": "/e/e-demo-04",
+    "name": "联动餐厅",
+    "textLen": 461,
+    "overflow": 0,
+    "title": "欢迎使用 CosLink",
+    "errs": 0,
+    "warns": 0,
+    "samples": []
+  },
+  {
+    "path": "/e/new",
+    "name": "提交活动",
+    "textLen": 417,
+    "overflow": 0,
+    "title": "欢迎使用 CosLink",
+    "errs": 0,
+    "warns": 0,
+    "samples": []
+  },
+  {
+    "path": "/t/t-demo-1",
+    "name": "团队详情",
+    "textLen": 591,
+    "overflow": 0,
+    "title": "欢迎使用 CosLink",
+    "errs": 0,
+    "warns": 0,
+    "samples": []
+  },
+  {
+    "path": "/t/new",
+    "name": "建团",
+    "textLen": 642,
+    "overflow": 0,
+    "title": "欢迎使用 CosLink",
+    "errs": 0,
+    "warns": 0,
+    "samples": []
+  },
+  {
+    "path": "/m",
+    "name": "消息列表",
+    "textLen": 554,
+    "overflow": 0,
+    "title": "欢迎使用 CosLink",
+    "errs": 0,
+    "warns": 0,
+    "samples": []
+  },
+  {
+    "path": "/b",
+    "name": "约拍广场",
+    "textLen": 0,
+    "overflow": 0,
+    "title": "",
+    "errs": 2,
+    "warns": 0,
+    "samples": [
+      "Error: Minified React error #310; visit https://reactjs.org/docs/error-decoder.html?invariant=310 for the full message or use the non-minified dev environment for full errors and additional helpful wa",
+      "Error: Minified React error #310; visit https://reactjs.org/docs/error-decoder.html?invariant=310 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.\n    at nt (http://127.0.0.1:5278/assets/index-i9OOi-9k.js:38:17550)\n    at Ws (http://127.0.0.1:5278/assets/index-i9OOi-9k.js:38:17803)\n    at Object.useState (http://127.0.0.1:5278/assets/index-i9OOi-9k.js:38:24608)\n    at B.useState (http://127.0.0.1:5278/assets/index-i9OOi-9k.js:9:6364)\n    at jx (http://127.0.0.1:5278/assets/index-i9OOi-9k.js:75:16480)\n    at ba (http://127.0.0.1:5278/assets/index-i9OOi-9k.js:38:16955)\n    at Ri (http://127.0.0.1:5278/assets/index-i9OOi-9k.js:40:3134)\n    at Pd (http://127.0.0.1:5278/assets/index-i9OOi-9k.js:40:44632)\n    at Cd (http://127.0.0.1:5278/assets/index-i9OOi-9k.js:40:39641)\n    at Nm (http://127.0.0.1:5278/assets/index-i9OOi-9k.js:40:39569)"
+    ]
+  },
+  {
+    "path": "/me",
+    "name": "我的",
+    "textLen": 566,
+    "overflow": 0,
+    "title": "欢迎使用 CosLink",
+    "errs": 0,
+    "warns": 0,
+    "samples": []
+  },
+  {
+    "path": "/p/u-demo-02",
+    "name": "服务方主页",
+    "textLen": 370,
+    "overflow": 0,
+    "title": "欢迎使用 CosLink",
+    "errs": 0,
+    "warns": 0,
+    "samples": []
+  },
+  {
+    "path": "/terms",
+    "name": "用户协议",
+    "textLen": 2388,
+    "overflow": 0,
+    "title": "",
+    "errs": 0,
+    "warns": 0,
+    "samples": []
+  },
+  {
+    "path": "/this-does-not-exist",
+    "name": "不存在的路由",
+    "textLen": 880,
+    "overflow": 0,
+    "title": "欢迎使用 CosLink",
+    "errs": 0,
+    "warns": 0,
+    "samples": []
+  }
+]

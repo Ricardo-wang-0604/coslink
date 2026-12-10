@@ -1,0 +1,106 @@
+[
+  {
+    "name": "01-发现页",
+    "path": "/",
+    "textLen": 601,
+    "overflow": 0,
+    "imgs": 0,
+    "errors": []
+  },
+  {
+    "name": "03-漫展详情",
+    "path": "/e/e-demo-01",
+    "textLen": 261,
+    "overflow": 0,
+    "imgs": 0,
+    "errors": []
+  },
+  {
+    "name": "11-提交活动",
+    "path": "/e/new",
+    "textLen": 139,
+    "overflow": 0,
+    "imgs": 0,
+    "errors": []
+  },
+  {
+    "name": "05-团队阵容表",
+    "path": "/t/t-demo-1",
+    "textLen": 309,
+    "overflow": 0,
+    "imgs": 0,
+    "errors": []
+  },
+  {
+    "name": "06-消息列表",
+    "path": "/m",
+    "textLen": 271,
+    "overflow": 0,
+    "imgs": 0,
+    "errors": []
+  },
+  {
+    "name": "13-团队会话",
+    "path": "/m/c-team-t-demo-7",
+    "textLen": 126,
+    "overflow": 0,
+    "imgs": 3,
+    "errors": []
+  },
+  {
+    "name": "07-约拍广场",
+    "path": "/b",
+    "textLen": 324,
+    "overflow": 0,
+    "imgs": 0,
+    "errors": []
+  },
+  {
+    "name": "08-我的",
+    "path": "/me",
+    "textLen": 287,
+    "overflow": 0,
+    "imgs": 1,
+    "errors": []
+  },
+  {
+    "name": "14-资料编辑",
+    "path": "/me/edit",
+    "textLen": 144,
+    "overflow": 0,
+    "imgs": 1,
+    "errors": []
+  },
+  {
+    "name": "15-注册",
+    "path": "/register",
+    "textLen": 270,
+    "overflow": 0,
+    "imgs": 0,
+    "errors": []
+  },
+  {
+    "name": "16-引导",
+    "path": "/onboarding",
+    "textLen": 91,
+    "overflow": 0,
+    "imgs": 0,
+    "errors": []
+  },
+  {
+    "name": "09-服务方主页",
+    "path": "/p/u-demo-02",
+    "textLen": 88,
+    "overflow": 0,
+    "imgs": 0,
+    "errors": []
+  },
+  {
+    "name": "12-用户协议",
+    "path": "/terms",
+    "textLen": 2388,
+    "overflow": 0,
+    "imgs": 0,
+    "errors": []
+  }
+]
