@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>CosLink · 正在跳转</title>
+    <script>
+      // GitHub Pages 没有服务器端重写：直接访问 /coslink/t/xxx 会 404。
+      // 把原路径存起来，跳回根路径，由 index.html 里的脚本还原。
+      (function () {
+        try {
+          var p = location.pathname.replace(/^\/coslink/, '');
+          sessionStorage.setItem('coslink:redirect', p + location.search + location.hash);
+        } catch (e) { /* 忽略 */ }
+        location.replace('/coslink/');
+      })();
+    </script>
+    <meta http-equiv="refresh" content="0; url=/coslink/" />
+  </head>
+  <body>
+    <p style="font-family:system-ui;padding:24px;color:#5d6470">正在进入 CosLink…</p>
+  </body>
+</html>
