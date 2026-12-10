@@ -1,11 +1,21 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { api, type Event, type Team, type Booking, type Tag } from '../lib/api';
+import {
+  api,
+  type Event,
+  type Team,
+  type Booking,
+  type Tag,
+  type UserSearchResult,
+} from '../lib/api';
 import EventCard from '../components/EventCard';
 import Empty from '../components/ui/Empty';
+import GreetingSheet from '../components/GreetingSheet';
 
 // 地图懒加载（Leaflet 整包不小，不能进首屏 bundle）
-const MapView = lazy(() => import('../components/MapView'));
+// 抽成具名 loader，方便 requestIdleCallback 空闲时预加载
+const loadMapView = () => import('../components/MapView');
+const MapView = lazy(loadMapView);
 
 type Tab = 'list' | 'map';
 
@@ -13,7 +23,13 @@ interface SearchResults {
   events: { item: Event; score: number }[];
   teams: { item: Team; score: number }[];
   bookings: { item: Booking; score: number }[];
+  users: UserSearchResult[];
 }
+
+const CAN_DO_LABEL: Record<string, string> = {
+  cos: '出 Cos', photo: '摄影', makeup: '妆造', prop: '道具',
+  retouch: '后期', visit: '逛展',
+};
 
 export default function Discover() {
   const [events, setEvents] = useState<Event[] | null>(null);
@@ -23,6 +39,7 @@ export default function Discover() {
   const [searching, setSearching] = useState(false);
   const [results, setResults] = useState<SearchResults | null>(null);
   const [hotTags, setHotTags] = useState<Tag[]>([]);
+  const [greetTarget, setGreetTarget] = useState<UserSearchResult | null>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -40,8 +57,31 @@ export default function Discover() {
     api.listHotTags().then((r) => {
       if (!cancelled && r.data) setHotTags(r.data);
     });
+
+    // 空闲时预加载地图 chunk，用户点「地图」tab 时不用再等 ~160KB 下载
+    // requestIdleCallback 不支持时退回 setTimeout
+    const supportsRic =
+      typeof window !== 'undefined' && 'requestIdleCallback' in window;
+    let idleId: number;
+    if (supportsRic) {
+      idleId = (window as any).requestIdleCallback(
+        () => {
+          loadMapView().catch(() => {
+            /* 预加载失败不影响主流程，真点 tab 时 lazy 会再试 */
+          });
+        },
+        { timeout: 2000 },
+      );
+    } else {
+      idleId = window.setTimeout(() => {
+        loadMapView().catch(() => {});
+      }, 1500);
+    }
+
     return () => {
       cancelled = true;
+      if (supportsRic) (window as any).cancelIdleCallback(idleId);
+      else window.clearTimeout(idleId);
     };
   }, []);
 
@@ -71,19 +111,13 @@ export default function Discover() {
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="搜漫展、主题或角色，比如 上海 CP30 明日方舟"
+              placeholder="搜活动、团队，或输入短 ID 找人，如 CL-8F3K2"
               className="w-full h-9 pl-9 pr-3 rounded-input border border-border bg-white text-sm outline-none focus:border-accent"
             />
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-sm">
               🔍
             </span>
           </div>
-          <button
-            onClick={() => navigate('/register')}
-            className="shrink-0 h-9 px-3 rounded-input bg-white border border-border text-text-secondary text-xs font-medium"
-          >
-            注册
-          </button>
           <button
             onClick={() => navigate('/e/new')}
             className="shrink-0 h-9 px-3 rounded-input bg-accent/10 border border-accent text-accent text-xs font-medium"
@@ -106,12 +140,81 @@ export default function Discover() {
             <div className="space-y-4">
               {results.events.length === 0 &&
                 results.teams.length === 0 &&
-                results.bookings.length === 0 && (
+                results.bookings.length === 0 &&
+                results.users.length === 0 && (
                   <Empty
                     title="没搜到"
-                    description="试试只搜 IP，比如“明日方舟”"
+                    description="试试只搜 IP，比如“明日方舟”，或输入对方的短 ID"
                   />
                 )}
+
+              {/* 用户（找人）排最前 */}
+              {results.users.length > 0 && (
+                <section>
+                  <h2 className="text-[12px] font-medium text-text-muted mb-2">
+                    同好 ({results.users.length})
+                  </h2>
+                  <div className="space-y-2">
+                    {results.users.map((u) => (
+                      <div
+                        key={u.id}
+                        className="bg-card rounded-card border border-border shadow-card p-3"
+                      >
+                        <div className="flex items-start gap-2.5">
+                          {/* 头像 */}
+                          <div className="shrink-0 w-11 h-11 rounded-full overflow-hidden bg-border/40 border border-border">
+                            {u.avatar_url ? (
+                              <img src={u.avatar_url} alt={u.nickname} className="w-full h-full object-cover" />
+                            ) : (
+                              <div className="w-full h-full grid place-items-center text-text-muted text-sm">
+                                {u.nickname[0]}
+                              </div>
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <p className="text-[14px] font-medium text-text-primary">
+                                {u.nickname}
+                              </p>
+                              {u.is_minor && (
+                                <span className="text-[10px] bg-warning/10 text-warning rounded-full px-1.5 py-0.5">
+                                  未成年
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-text-muted mt-0.5">
+                              {u.handle} · {u.city ?? '未填城市'}
+                            </p>
+                            {u.can_do.length > 0 && (
+                              <div className="mt-1 flex flex-wrap gap-1">
+                                {u.can_do.slice(0, 4).map((v) => (
+                                  <span
+                                    key={v}
+                                    className="text-[10px] px-1.5 py-0.5 rounded bg-accent/10 text-accent"
+                                  >
+                                    {CAN_DO_LABEL[v] ?? v}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                            {u.bio && (
+                              <p className="mt-1 text-[12px] text-text-secondary line-clamp-2">
+                                {u.bio}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => setGreetTarget(u)}
+                          className="mt-2.5 w-full h-8 rounded-md bg-accent/10 border border-accent text-accent text-[12px] font-medium active:opacity-80"
+                        >
+                          打招呼
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
 
               {results.events.length > 0 && (
                 <section>
@@ -282,6 +385,19 @@ export default function Discover() {
           )}
         </>
       )}
+
+      {/* 找人：打招呼弹层 */}
+      <GreetingSheet
+        open={greetTarget !== null}
+        onClose={() => setGreetTarget(null)}
+        toUserId={greetTarget?.id ?? null}
+        reasonId="user"
+        reasonText={
+          greetTarget
+            ? `你好，我在 CosLink 上搜到了你（${greetTarget.handle}），想认识一下`
+            : ''
+        }
+      />
     </div>
   );
 }

@@ -43,10 +43,26 @@ export default function Me() {
   };
 
   const handleReset = () => {
-    if (!confirm('重置演示数据？所有申请、消息、打招呼都会清空。')) return;
+    if (!confirm('重置演示数据？所有申请、消息、打招呼都会清空，并回到欢迎页。')) return;
     resetMock();
-    reloadProfile();
-    setAccounts(api.listDemoAccounts());
+    navigate('/welcome', { replace: true });
+  };
+
+  const handleLogout = () => {
+    if (!confirm('退出当前账号？')) return;
+    api.logout();
+    navigate('/welcome', { replace: true });
+  };
+
+  const handleCopyHandle = async () => {
+    if (!current?.handle) return;
+    try {
+      await navigator.clipboard.writeText(current.handle);
+      alert('短 ID 已复制：' + current.handle);
+    } catch {
+      // 剪贴板权限被拒时的兜底
+      prompt('复制这个短 ID：', current.handle);
+    }
   };
 
   const toggleField = async (field: 'accept_contact' | 'accept_booking' | 'show_attendance') => {
@@ -154,6 +170,27 @@ export default function Me() {
               </Button>
             </div>
 
+            {/* 我的短 ID */}
+            {current?.handle && (
+              <div className="mt-2.5 pt-2.5 border-t border-border">
+                <div className="flex items-center gap-2">
+                  <span className="text-[12px] text-text-muted">我的 ID：</span>
+                  <span className="text-[13px] font-mono font-medium text-accent tracking-wide">
+                    {current.handle}
+                  </span>
+                  <button
+                    onClick={handleCopyHandle}
+                    className="text-[11px] text-accent underline underline-offset-2"
+                  >
+                    复制
+                  </button>
+                </div>
+                <p className="mt-1 text-[11px] text-text-muted leading-relaxed">
+                  把这个 ID 发给朋友，对方在搜索框里搜它就能找到你
+                </p>
+              </div>
+            )}
+
             {/* 简介 */}
             {current?.bio && (
               <p className="mt-2 text-[12px] text-text-secondary leading-relaxed">
@@ -199,10 +236,13 @@ export default function Me() {
           用户协议与风险提示 →
         </Link>
 
-        {/* 账号切换 + 重置 */}
-        <div className="mt-3 flex items-center gap-2">
+        {/* 账号切换 + 退出 + 重置 */}
+        <div className="mt-3 flex items-center gap-2 flex-wrap">
           <Button size="sm" variant="ghost" onClick={() => setShowPicker((v) => !v)}>
             {showPicker ? '收起账号' : '切换演示账号'}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={handleLogout}>
+            退出登录
           </Button>
           <Button size="sm" variant="ghost" onClick={handleReset}>
             重置数据

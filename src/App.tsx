@@ -13,9 +13,10 @@ import BookingNew from './pages/BookingNew';
 import ProviderProfile from './pages/ProviderProfile';
 import Me from './pages/Me';
 import Terms from './pages/Terms';
+import Welcome from './pages/Welcome';
 import Register from './pages/Register';
-import Onboarding from './pages/Onboarding';
 import MeEdit from './pages/MeEdit';
+import { api } from './lib/api';
 
 function TabLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -26,6 +27,22 @@ function TabLayout({ children }: { children: React.ReactNode }) {
   );
 }
 
+// 登录守卫：未登录访问受保护页面 → /welcome
+function RequireAuth({ children }: { children: React.ReactNode }) {
+  if (!api.isLoggedIn()) {
+    return <Navigate to="/welcome" replace />;
+  }
+  return <>{children}</>;
+}
+
+// 公开页守卫：已登录再访问 /welcome、/register → 回首页
+function PublicOnly({ children }: { children: React.ReactNode }) {
+  if (api.isLoggedIn()) {
+    return <Navigate to="/" replace />;
+  }
+  return <>{children}</>;
+}
+
 export default function App() {
   return (
     <BrowserRouter
@@ -34,53 +51,77 @@ export default function App() {
       <Terms />
       <div className="mx-auto max-w-[430px] min-h-screen bg-bg">
         <Routes>
-          {/* 带底部导航的 Tab 页 */}
+          {/* 公开页（未登录可访问，已登录自动跳走） */}
+          <Route
+            path="/welcome"
+            element={
+              <PublicOnly>
+                <Welcome />
+              </PublicOnly>
+            }
+          />
+          <Route
+            path="/register"
+            element={
+              <PublicOnly>
+                <Register />
+              </PublicOnly>
+            }
+          />
+          <Route path="/terms" element={<Terms />} />
+
+          {/* 带底部导航的 Tab 页（受保护） */}
           <Route
             path="/"
             element={
-              <TabLayout>
-                <Discover />
-              </TabLayout>
+              <RequireAuth>
+                <TabLayout>
+                  <Discover />
+                </TabLayout>
+              </RequireAuth>
             }
           />
           <Route
             path="/m"
             element={
-              <TabLayout>
-                <Messages />
-              </TabLayout>
+              <RequireAuth>
+                <TabLayout>
+                  <Messages />
+                </TabLayout>
+              </RequireAuth>
             }
           />
           <Route
             path="/b"
             element={
-              <TabLayout>
-                <Bookings />
-              </TabLayout>
+              <RequireAuth>
+                <TabLayout>
+                  <Bookings />
+                </TabLayout>
+              </RequireAuth>
             }
           />
           <Route
             path="/me"
             element={
-              <TabLayout>
-                <Me />
-              </TabLayout>
+              <RequireAuth>
+                <TabLayout>
+                  <Me />
+                </TabLayout>
+              </RequireAuth>
             }
           />
 
-          {/* 不带底部导航的详情 / 子页 */}
-          <Route path="/e/:id" element={<EventDetail />} />
-          <Route path="/e/new" element={<EventSubmit />} />
-          <Route path="/t/:id" element={<TeamDetail />} />
-          <Route path="/t/new" element={<TeamNew />} />
-          <Route path="/m/:id" element={<Chat />} />
-          <Route path="/b/:id" element={<BookingDetail />} />
-          <Route path="/b/new" element={<BookingNew />} />
-          <Route path="/p/:uid" element={<ProviderProfile />} />
-          <Route path="/terms" element={<Terms />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/onboarding" element={<Onboarding />} />
-          <Route path="/me/edit" element={<MeEdit />} />
+          {/* 不带底部导航的详情 / 子页（受保护） */}
+          <Route path="/e/:id" element={<RequireAuth><EventDetail /></RequireAuth>} />
+          <Route path="/e/new" element={<RequireAuth><EventSubmit /></RequireAuth>} />
+          <Route path="/t/:id" element={<RequireAuth><TeamDetail /></RequireAuth>} />
+          <Route path="/t/new" element={<RequireAuth><TeamNew /></RequireAuth>} />
+          <Route path="/m/:id" element={<RequireAuth><Chat /></RequireAuth>} />
+          <Route path="/b/:id" element={<RequireAuth><BookingDetail /></RequireAuth>} />
+          <Route path="/b/new" element={<RequireAuth><BookingNew /></RequireAuth>} />
+          <Route path="/p/:uid" element={<RequireAuth><ProviderProfile /></RequireAuth>} />
+          <Route path="/me/edit" element={<RequireAuth><MeEdit /></RequireAuth>} />
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

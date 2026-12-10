@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { UUID } from '../lib/api';
 import { api } from '../lib/api';
 import Sheet from './ui/Sheet';
@@ -9,6 +9,7 @@ const REASONS: { key: string; label: string }[] = [
   { key: 'booking', label: '约档期 / 想请你做服务' },
   { key: 'meetup', label: '一起逛展 / 想搭伴' },
   { key: 'feedback', label: '回应你的作品 / 想聊两句' },
+  { key: 'user', label: '想认识你 / 交个同好' },
 ];
 
 const MAX = 60;
@@ -34,6 +35,16 @@ export default function GreetingSheet({
   const [text, setText] = useState(reasonText);
   const [submitting, setSubmitting] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+
+  // 组件常驻挂载，open 由 false → true 时把外部传入的事由/文案同步进来
+  useEffect(() => {
+    if (open) {
+      setReasonType(reasonId);
+      setText(reasonText);
+      setErr(null);
+      setSubmitting(false);
+    }
+  }, [open, reasonId, reasonText]);
 
   const handleOpen = () => {
     setReasonType(reasonId);

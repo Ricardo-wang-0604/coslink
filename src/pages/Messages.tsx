@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import type { ConvWithLast, Greeting } from '../lib/api';
 import { api } from '../lib/api';
 import Empty from '../components/ui/Empty';
@@ -38,6 +38,7 @@ interface ConvView extends ConvWithLast {
 }
 
 export default function Messages() {
+  const navigate = useNavigate();
   const [convs, setConvs] = useState<ConvView[] | null>(null);
   const [incoming, setIncoming] = useState<Greeting[]>([]);
   const [loading, setLoading] = useState(true);
@@ -99,7 +100,8 @@ export default function Messages() {
     }
     setIncoming((prev) => prev.filter((x) => x.id !== g.id));
     if (r.data) {
-      window.location.href = `/m/${r.data.id}`;
+      // 用 React Router 站内跳转，避免整页刷新 + 丢 base 前缀导致 404
+      navigate(`/m/${r.data.id}`);
     } else {
       loadAll();
     }

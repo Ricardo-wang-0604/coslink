@@ -29,6 +29,7 @@ import type {
   TeamRole,
   TeamTask,
   TeamWithRoles,
+  UserSearchResult,
   UUID,
 } from './types';
 import { PROVIDER_KINDS } from './types';
@@ -85,12 +86,38 @@ function readStore(): Store {
     return seeded;
   }
   try {
-    return JSON.parse(raw) as Store;
+    const parsed = JSON.parse(raw) as Store;
+    const migrated = migrateStore(parsed);
+    if (migrated) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+    }
+    return parsed;
   } catch {
     const seeded = seedStore();
     localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
     return seeded;
   }
+}
+
+// 老版本 localStorage 数据补字段。返回 true 表示发生过迁移、需要回写
+function migrateStore(s: Store): boolean {
+  let changed = false;
+  const usedHandles = new Set<string>();
+  for (const p of s.profiles) {
+    if (!p.handle) {
+      p.handle = generateHandle(usedHandles);
+      usedHandles.add(p.handle);
+      changed = true;
+    } else {
+      usedHandles.add(p.handle);
+    }
+    if (p.can_do === undefined) { p.can_do = []; changed = true; }
+    if (p.interest_ips === undefined) { p.interest_ips = []; changed = true; }
+    if (p.privacy_hidden === undefined) { p.privacy_hidden = false; changed = true; }
+  }
+  if (!Array.isArray(s.works)) { s.works = []; changed = true; }
+  if (!Array.isArray(s.geo_pins)) { s.geo_pins = []; changed = true; }
+  return changed;
 }
 
 function writeStore(s: Store): void {
@@ -114,6 +141,21 @@ function makeDemoAvatar(nickname: string, color: string): string {
   const ch = nickname.replace(/^Coser\s*/i, '')[0] ?? '?';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="${color}"/><text x="100" y="132" text-anchor="middle" font-family="sans-serif" font-size="100" font-weight="bold" fill="white" opacity="0.92">${ch}</text></svg>`;
   return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+
+// 生成可分享短 ID：CL- + 5 位大写字母数字（去除易混的 0/O、1/I）
+const HANDLE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function generateHandle(existing: Set<string>): string {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    let suffix = '';
+    for (let i = 0; i < 5; i++) {
+      suffix += HANDLE_CHARS[Math.floor(Math.random() * HANDLE_CHARS.length)];
+    }
+    const handle = `CL-${suffix}`;
+    if (!existing.has(handle)) return handle;
+  }
+  // 极端兜底：时间戳后缀
+  return `CL-${Date.now().toString(36).toUpperCase().slice(-5)}`;
 }
 
 const DEMO_AVATAR_COLORS = [
@@ -148,8 +190,12 @@ export const DEMO_USERS: {
 // ============================================================
 
 function seedStore(): Store {
+  // 演示账号固定短 ID（重置数据后保持不变，方便演示）
+  const DEMO_HANDLES = ['CL-ACH01', 'CL-BYE02', 'CL-TAN03', 'CL-LIY04', 'CL-CHN05', 'CL-XM06'];
+
   const profiles: Profile[] = DEMO_USERS.map((u, idx) => ({
     id: u.id,
+    handle: DEMO_HANDLES[idx],
     nickname: u.nickname,
     avatar_url: makeDemoAvatar(u.nickname, DEMO_AVATAR_COLORS[idx % DEMO_AVATAR_COLORS.length]),
     city: u.city,
@@ -718,12 +764,25 @@ function seedStore(): Store {
   };
 }
 
-// 首次载入时设置当前用户
+// 读取当前登录用户 id；未登录返回 null，不做任何自动兜底
+function getCurrentUserIdOrNull(): UUID | null {
+  const cur = localStorage.getItem(CURRENT_USER_KEY);
+  if (!cur) return null;
+  // 必须在 profiles 里真实存在（演示账号 + 注册账号都算），否则视为未登录
+  const s = readStore();
+  const exists = s.profiles.some((p) => p.id === cur);
+  if (!exists) {
+    localStorage.removeItem(CURRENT_USER_KEY);
+    return null;
+  }
+  return cur;
+}
+
+// 业务方法内部用：未登录直接抛错。路由守卫保证正常流程走不到这里
 function ensureCurrentUser(): UUID {
-  let cur = localStorage.getItem(CURRENT_USER_KEY);
-  if (!cur || !DEMO_USERS.some((u) => u.id === cur)) {
-    cur = DEMO_USERS[0].id;
-    localStorage.setItem(CURRENT_USER_KEY, cur);
+  const cur = getCurrentUserIdOrNull();
+  if (!cur) {
+    throw new Error('未登录，请先完成注册或选择演示账号');
   }
   return cur;
 }
@@ -758,6 +817,26 @@ export const api: Api = {
 
   getCurrentUserId(): UUID {
     return ensureCurrentUser();
+  },
+
+  getCurrentUserIdOrNull(): UUID | null {
+    return getCurrentUserIdOrNull();
+  },
+
+  isLoggedIn(): boolean {
+    return getCurrentUserIdOrNull() !== null;
+  },
+
+  loginDemoAccount(): Profile {
+    const s = readStore();
+    const demo = s.profiles.find((p) => p.id === DEMO_USERS[0].id);
+    if (!demo) throw new Error('演示账号不存在');
+    localStorage.setItem(CURRENT_USER_KEY, demo.id);
+    return demo;
+  },
+
+  logout(): void {
+    localStorage.removeItem(CURRENT_USER_KEY);
   },
 
   setCurrentUserId(id: UUID): void {
@@ -1622,7 +1701,7 @@ export const api: Api = {
   async search(q: string): Promise<ApiResult<SearchGroups>> {
     const s = readStore();
     const raw = q.trim().toLowerCase();
-    if (!raw) return result({ events: [], teams: [], bookings: [] });
+    if (!raw) return result({ events: [], teams: [], bookings: [], users: [] });
     const words = raw.split(/\s+/).filter(Boolean);
 
     // 标签命中：用 join 后的标签名算一次，命中其中任意词就算标签命中
@@ -1702,7 +1781,36 @@ export const api: Api = {
       .filter((r) => r.score > 0)
       .sort((a, b) => b.score - a.score || b.item.created_at.localeCompare(a.item.created_at));
 
-    return result({ events, teams, bookings });
+    // 第四组：用户。匹配昵称或短 ID（大小写不敏感），排除自己
+    const meIdOrNull = getCurrentUserIdOrNull();
+    const needle = q.trim().toLowerCase();
+    const users: UserSearchResult[] = s.profiles
+      .filter((p) => p.id !== meIdOrNull)
+      .filter(
+        (p) =>
+          p.nickname.toLowerCase().includes(needle) ||
+          p.handle.toLowerCase().includes(needle),
+      )
+      // handle 完全匹配排最前，其次昵称完全匹配，其余按昵称
+      .sort((a, b) => {
+        const aHandle = a.handle.toLowerCase() === needle ? 0 : 1;
+        const bHandle = b.handle.toLowerCase() === needle ? 0 : 1;
+        if (aHandle !== bHandle) return aHandle - bHandle;
+        return a.nickname.localeCompare(b.nickname, 'zh');
+      })
+      .slice(0, 10)
+      .map((p) => ({
+        id: p.id,
+        handle: p.handle,
+        nickname: p.nickname,
+        avatar_url: p.avatar_url,
+        city: p.city,
+        bio: p.bio,
+        can_do: p.can_do,
+        is_minor: p.is_minor,
+      }));
+
+    return result({ events, teams, bookings, users });
   },
 
   // --- 注册 / 账号 ---
@@ -1731,12 +1839,14 @@ export const api: Api = {
     const isMinor = currentYear - input.birth_year < 18;
 
     const id = 'u-' + uuid().slice(0, 8);
+    const handle = generateHandle(new Set(s.profiles.map((p) => p.handle)));
     const profile: Profile = {
       id,
+      handle,
       nickname,
-      avatar_url: null,
+      avatar_url: input.avatar_url ?? null,
       city: input.city.trim(),
-      bio: null,
+      bio: input.bio?.trim() ? input.bio.trim().slice(0, 40) : null,
       birth_year: input.birth_year,
       is_minor: isMinor,
       can_do: input.can_do ?? [],
@@ -1868,5 +1978,5 @@ export const api: Api = {
 export function resetMock(): void {
   localStorage.removeItem(STORAGE_KEY);
   localStorage.removeItem(CURRENT_USER_KEY);
-  ensureCurrentUser();
+  // 重置后回到未登录态，由路由守卫把用户送到 /welcome
 }

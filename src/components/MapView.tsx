@@ -7,12 +7,11 @@ import 'leaflet/dist/leaflet.css';
 import type { GeoPin, GeoPrecision } from '../lib/api';
 import { api } from '../lib/api';
 
-// OSM 主源
+// 高德主源（国内 CDN，中文标注，加载快）
+const GAODE_TILE =
+  'https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}';
+// OSM 兜底源（国外，高德挂了才用）
 const OSM_TILE = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-// 高德降级源（国内更快，中文标注）
-const GAODE_TILES = [
-  'https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}',
-];
 
 interface PublicPin extends GeoPin {
   nickname: string;
@@ -21,7 +20,7 @@ interface PublicPin extends GeoPin {
   is_minor: boolean;
 }
 
-type TileState = 'loading' | 'osm' | 'gaode' | 'fallback';
+type TileState = 'loading' | 'gaode' | 'osm' | 'fallback';
 
 interface Props {
   onGreet?: (userId: string) => void;
@@ -42,6 +41,7 @@ export default function MapView({ onGreet }: Props) {
   const [pins, setPins] = useState<PublicPin[]>([]);
   const [myPin, setMyPin] = useState<GeoPin | null>(null);
   const [tileState, setTileState] = useState<TileState>('loading');
+  const [firstTileLoaded, setFirstTileLoaded] = useState(false);
   const [pinched, setPinched] = useState(false);
   const [precisionPicker, setPrecisionPicker] = useState<{ lat: number; lng: number } | null>(null);
   const [hidden, setHidden] = useState(false);
@@ -67,11 +67,11 @@ export default function MapView({ onGreet }: Props) {
     mapRef.current = map;
     markerLayerRef.current = L.layerGroup().addTo(map);
 
-    // 先试 OSM
+    // 主源：高德（国内快）
     tileErrorCountRef.current = 0;
     tileAttemptedRef.current = 0;
-    tileStateRef.current = 'osm';
-    installTile(OSM_TILE, ['a', 'b', 'c']);
+    tileStateRef.current = 'gaode';
+    installTile(GAODE_TILE, ['1', '2', '3', '4']);
 
     return () => {
       map.remove();
@@ -95,6 +95,8 @@ export default function MapView({ onGreet }: Props) {
     });
     tile.on('tileload', () => {
       tileAttemptedRef.current += 1;
+      // 第一张瓦片出来 → 骨架可以退场，地图淡入
+      setFirstTileLoaded((v) => (v ? v : true));
     });
     tile.on('tileerror', () => {
       tileErrorCountRef.current += 1;
@@ -102,14 +104,16 @@ export default function MapView({ onGreet }: Props) {
       const failed = tileErrorCountRef.current;
       const attempted = tileAttemptedRef.current + failed; // 近似总请求
       if (failed >= 6 && attempted > 0 && failed / attempted > 0.5) {
-        if (tileStateRef.current === 'osm') {
-          tileStateRef.current = 'gaode';
-          setTileState('gaode');
+        if (tileStateRef.current === 'gaode') {
+          // 高德挂了 → 降级 OSM
+          tileStateRef.current = 'osm';
+          setTileState('osm');
           tileErrorCountRef.current = 0;
           tileAttemptedRef.current = 0;
           prev?.remove();
-          installTile(GAODE_TILES[0], ['1', '2', '3', '4']);
-        } else if (tileStateRef.current === 'gaode') {
+          installTile(OSM_TILE, ['a', 'b', 'c']);
+        } else if (tileStateRef.current === 'osm') {
+          // OSM 也挂了 → 灰底兜底
           tileStateRef.current = 'fallback';
           setTileState('fallback');
           prev?.remove();
@@ -352,12 +356,27 @@ export default function MapView({ onGreet }: Props) {
 
   return (
     <div className="relative w-full h-full">
-      {/* Leaflet 容器。backgroundColor 是最底层兜底——瓦片出来盖住它，瓦片挂了露出来 */}
+      {/* Leaflet 容器。backgroundColor 是最底层兜底——瓦片出来盖住它，瓦片挂了露出来。
+          首瓦片加载前保持透明，让骨架占位可见；加载后淡入 */}
       <div
         ref={containerRef}
-        className="w-full h-full"
-        style={{ minHeight: '520px', backgroundColor: '#E8ECEF' }}
+        className="w-full h-full transition-opacity duration-500"
+        style={{
+          minHeight: '520px',
+          backgroundColor: '#E8ECEF',
+          opacity: firstTileLoaded || tileState === 'fallback' ? 1 : 0,
+        }}
       />
+
+      {/* 骨架占位：第一张瓦片 load 之前显示 */}
+      {!firstTileLoaded && tileState !== 'fallback' && (
+        <div className="absolute inset-0 z-[900] grid place-items-center bg-[#E8ECEF]">
+          <div className="flex flex-col items-center gap-2">
+            <div className="w-8 h-8 rounded-full border-2 border-border border-t-accent animate-spin" />
+            <p className="text-[12px] text-text-muted">地图加载中…</p>
+          </div>
+        </div>
+      )}
 
       {/* 瓦片降级提示 */}
       {tileState === 'fallback' && (
@@ -365,9 +384,9 @@ export default function MapView({ onGreet }: Props) {
           地图底图加载失败，标记仍可使用。检查网络或稍后再试。
         </div>
       )}
-      {tileState === 'gaode' && (
+      {tileState === 'osm' && (
         <div className="absolute top-2 right-2 z-[1000] bg-white/80 text-[10px] text-text-muted px-2 py-1 rounded shadow-sm">
-          国内瓦片
+          备用底图
         </div>
       )}
 

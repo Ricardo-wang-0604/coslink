@@ -56,6 +56,7 @@ export type GuardianState = 'none' | 'declared';
 
 export interface Profile {
   id: UUID;
+  handle: string; // 可分享短 ID，格式 CL-XXXXX
   nickname: string;
   avatar_url: string | null;
   city: string | null;
@@ -260,7 +261,11 @@ export interface ConvWithLast extends Conversation {
 
 export interface Api {
   // --- 会话管理（mock 版用 localStorage + "当前账号"）---
-  getCurrentUserId(): UUID;
+  getCurrentUserId(): UUID; // 未登录会抛错，组件层应先用 isLoggedIn 判断或走路由守卫
+  getCurrentUserIdOrNull(): UUID | null; // 未登录返回 null，不做任何兜底
+  isLoggedIn(): boolean;
+  loginDemoAccount(): Profile; // welcome 页「先用演示账号看看」
+  logout(): void;
   setCurrentUserId(id: UUID): void;
   listDemoAccounts(): Profile[];
 
@@ -434,6 +439,7 @@ export interface SearchGroups {
   events: { item: Event; score: number }[];
   teams: { item: Team; score: number }[];
   bookings: { item: Booking; score: number }[];
+  users: UserSearchResult[];
 }
 
 export interface RegistrationInput {
@@ -441,6 +447,19 @@ export interface RegistrationInput {
   city: string;
   birth_year: number;
   can_do?: string[];
+  avatar_url?: string | null;
+  bio?: string | null;
+}
+
+export interface UserSearchResult {
+  id: UUID;
+  handle: string;
+  nickname: string;
+  avatar_url: string | null;
+  city: string | null;
+  bio: string | null;
+  can_do: string[];
+  is_minor: boolean;
 }
 
 export interface PortfolioEntry {
